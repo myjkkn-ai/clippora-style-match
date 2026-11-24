@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Search, ShoppingBag, Heart, Home, Store, User, Sparkles, Star, Bell } from "lucide-react";
 import promo from "@/assets/promo.jpg";
@@ -93,12 +93,12 @@ function Index() {
           <h2 className="px-5 font-display text-lg font-bold">Categories</h2>
           <div className="no-scrollbar mt-3 flex gap-4 overflow-x-auto px-5">
             {cats.map((c) => (
-              <button key={c.label} className="flex shrink-0 flex-col items-center gap-1.5">
+              <Wrap key={c.label} to={c.label === "Hair Clips" ? "/clips" : undefined}>
                 <span className="grid h-16 w-16 place-items-center overflow-hidden rounded-full border-2 border-card bg-accent text-2xl shadow-soft">
                   {c.img ? <img src={c.img} alt="" loading="lazy" className="h-full w-full object-cover" /> : c.emoji}
                 </span>
                 <span className="text-xs font-semibold">{c.label}</span>
-              </button>
+              </Wrap>
             ))}
           </div>
         </section>
@@ -161,4 +161,9 @@ function Row({ title, children }: { title: string; children: React.ReactNode }) 
       <div className="no-scrollbar mt-3 flex gap-3 overflow-x-auto px-5 pb-3">{children}</div>
     </section>
   );
+}
+
+function Wrap({ to, children }: { to?: "/clips" | undefined; children: React.ReactNode }) {
+  const cls = "flex shrink-0 flex-col items-center gap-1.5";
+  return to ? <Link to={to} className={cls}>{children}</Link> : <button className={cls}>{children}</button>;
 }
