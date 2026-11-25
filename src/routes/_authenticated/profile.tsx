@@ -4,7 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { PageHeader, ShopShell } from "@/components/shop-shell";
 import { useProfile } from "@/lib/clips-store";
 
-export const Route = createFileRoute("/profile")({
+export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({ meta: [
     { title: "My Profile & Delivery Details — Clippora" },
     { name: "description", content: "Save your Clippora delivery details and open orders or wishlist." },

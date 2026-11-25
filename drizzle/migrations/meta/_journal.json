@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795593112592,
+      "tag": "0000_create_clippora_customer_and_admin_data",
+      "breakpoints": true
+    }
+  ]
+}

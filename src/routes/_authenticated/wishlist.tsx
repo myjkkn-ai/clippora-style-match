@@ -4,7 +4,7 @@ import { ProductCard } from "@/components/product-card";
 import { PageHeader, ShopShell } from "@/components/shop-shell";
 import { useProducts, useWishlist } from "@/lib/clips-store";
 
-export const Route = createFileRoute("/wishlist")({
+export const Route = createFileRoute("/_authenticated/wishlist")({
   head: () => ({ meta: [
     { title: "My Wishlist — Clippora" },
     { name: "description", content: "Keep your favourite Clippora hair accessories together in your wishlist." },
