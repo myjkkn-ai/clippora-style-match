@@ -35,3 +35,4 @@ use the editor.
 - Gate customer pages through the `_authenticated` pathless layout and owner access through `public.user_roles` plus `has_role`; never derive admin privileges from editable profile fields or local storage.
 - Recompute checkout prices on the server from the fixed catalog rules so browser-submitted totals cannot change what a customer is charged.
 - Keep owner catalogue and combo-offer changes in server-checked admin functions and use owner-only storage rules for uploaded offer images, so customer browsers cannot alter shared shop content.
+- Create a `public.profiles` row from the `auth.users` signup trigger so every registered customer has a secure profile before using account features.

@@ -29,6 +29,13 @@
       "when": 1795697701202,
       "tag": "0003_allow_catalog_sync_for_removed_products",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795703955700,
+      "tag": "0004_create_customer_profile_on_signup",
+      "breakpoints": true
     }
   ]
 }

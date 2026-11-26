@@ -4,6 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
+import { authenticationErrorMessage, emailSchema, signInSchema, signUpSchema } from "@/lib/auth-rules";
+import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/auth")({
   validateSearch: (search: Record<string, unknown>) => ({ redirect: typeof search["redirect"] === "string" ? search["redirect"] : undefined }),
@@ -35,16 +37,30 @@ function AuthPage() {
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => { if (data.user) void navigate({ to: destination }); }); }, [destination, navigate]);
   const finish = async () => { await navigate({ to: destination }); };
   const submit = async (event: FormEvent) => {
-    event.preventDefault(); setBusy(true); setMessage("");
-    sessionStorage.setItem("clippora_auth_redirect", destination);
+    event.preventDefault();
+    setMessage("");
     if (mode === "signup") {
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name.trim() }, emailRedirectTo: `${window.location.origin}/auth/callback` } });
-      if (error) setMessage(error.message);
+      const validation = signUpSchema.safeParse({ name, email, password });
+      if (!validation.success) {
+        setMessage(validation.error.issues[0]?.message ?? "Check the information you entered.");
+        return;
+      }
+      setBusy(true);
+      sessionStorage.setItem("clippora_auth_redirect", destination);
+      const { data, error } = await supabase.auth.signUp({ email: validation.data.email, password: validation.data.password, options: { data: { full_name: validation.data.name }, emailRedirectTo: `${window.location.origin}/auth/callback` } });
+      if (error) setMessage(authenticationErrorMessage(error));
       else if (data.session) await finish();
       else setMessage("Check your email and tap the confirmation link to finish creating your account.");
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) setMessage(error.message); else await finish();
+      const validation = signInSchema.safeParse({ email, password });
+      if (!validation.success) {
+        setMessage(validation.error.issues[0]?.message ?? "Check the information you entered.");
+        return;
+      }
+      setBusy(true);
+      sessionStorage.setItem("clippora_auth_redirect", destination);
+      const { error } = await supabase.auth.signInWithPassword({ email: validation.data.email, password: validation.data.password });
+      if (error) setMessage(authenticationErrorMessage(error)); else await finish();
     }
     setBusy(false);
   };
@@ -56,10 +72,11 @@ function AuthPage() {
     setBusy(false);
   };
   const forgot = async () => {
-    if (!email.trim()) return setMessage("Enter your email first, then choose forgot password.");
+    const validation = emailSchema.safeParse(email);
+    if (!validation.success) return setMessage(validation.error.issues[0]?.message ?? "Enter your email first, then choose forgot password.");
     setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
-    setMessage(error ? error.message : "Password reset email sent. Check your inbox."); setBusy(false);
+    const { error } = await supabase.auth.resetPasswordForEmail(validation.data, { redirectTo: `${window.location.origin}/reset-password` });
+    setMessage(error ? authenticationErrorMessage(error) : "If an account exists for this email, a password reset link is on its way."); setBusy(false);
   };
   const input = "mt-1 w-full rounded-2xl bg-muted px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary";
   return <main className="min-h-screen bg-soft px-5 py-6">
@@ -69,19 +86,19 @@ function AuthPage() {
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Your account</p>
         <h1 className="mt-2 font-display text-3xl font-bold">{mode === "signin" ? "Welcome back" : "Join Clippora"}</h1>
         <p className="mt-2 text-sm text-muted-foreground">Save your bag, track orders, review purchases and download bills.</p>
-        <div className="mt-5 grid grid-cols-2 rounded-full bg-muted p-1"><button onClick={() => { setMode("signin"); setMessage(""); }} className={`rounded-full py-2 text-xs font-bold ${mode === "signin" ? "bg-card text-primary shadow-soft" : ""}`}>Sign in</button><button onClick={() => { setMode("signup"); setMessage(""); }} className={`rounded-full py-2 text-xs font-bold ${mode === "signup" ? "bg-card text-primary shadow-soft" : ""}`}>Create account</button></div>
+        <div className="mt-5 grid grid-cols-2 rounded-full bg-muted p-1"><Button type="button" variant="ghost" onClick={() => { setMode("signin"); setMessage(""); }} className={`rounded-full py-2 text-xs font-bold ${mode === "signin" ? "bg-card text-primary shadow-soft" : ""}`}>Sign in</Button><Button type="button" variant="ghost" onClick={() => { setMode("signup"); setMessage(""); }} className={`rounded-full py-2 text-xs font-bold ${mode === "signup" ? "bg-card text-primary shadow-soft" : ""}`}>Create account</Button></div>
         <form onSubmit={submit} className="mt-5">
           {mode === "signup" && <label className="block text-xs font-bold">Full name<div className="relative"><UserRound className="absolute left-4 top-4 h-4 w-4 text-muted-foreground" /><input required autoComplete="name" className={`${input} pl-11`} value={name} onChange={(e) => setName(e.target.value)} /></div></label>}
           <label className={`${mode === "signup" ? "mt-3" : ""} block text-xs font-bold`}>Email<div className="relative"><Mail className="absolute left-4 top-4 h-4 w-4 text-muted-foreground" /><input required type="email" autoComplete="email" className={`${input} pl-11`} value={email} onChange={(e) => setEmail(e.target.value)} /></div></label>
-          <label className="mt-3 block text-xs font-bold">Password<div className="relative"><LockKeyhole className="absolute left-4 top-4 h-4 w-4 text-muted-foreground" /><input required minLength={6} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} className={`${input} pl-11`} value={password} onChange={(e) => setPassword(e.target.value)} /></div></label>
+          <label className="mt-3 block text-xs font-bold">Password<div className="relative"><LockKeyhole className="absolute left-4 top-4 h-4 w-4 text-muted-foreground" /><input required minLength={mode === "signup" ? 8 : 1} maxLength={72} type="password" autoComplete={mode === "signin" ? "current-password" : "new-password"} className={`${input} pl-11`} value={password} onChange={(e) => setPassword(e.target.value)} /></div></label>
           {message && <p role="status" className="mt-4 rounded-2xl bg-secondary p-3 text-xs font-semibold leading-relaxed text-primary">{message}</p>}
-          <button disabled={busy} className="mt-5 w-full rounded-full bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-60">{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</button>
+          <Button disabled={busy} className="mt-5 w-full rounded-full py-3 text-sm font-bold">{busy ? "Please wait…" : mode === "signin" ? "Sign in" : "Create account"}</Button>
         </form>
-        {mode === "signin" && <button onClick={forgot} disabled={busy} className="mt-3 w-full text-xs font-bold text-primary">Forgot password?</button>}
+        {mode === "signin" && <Button type="button" variant="ghost" onClick={forgot} disabled={busy} className="mt-3 w-full text-xs font-bold text-primary">Forgot password?</Button>}
         <div className="my-5 flex items-center gap-3 text-[10px] font-bold uppercase tracking-wider text-muted-foreground"><span className="h-px flex-1 bg-border" />or continue with<span className="h-px flex-1 bg-border" /></div>
         <div className="space-y-2">
-          <button onClick={() => social("google")} disabled={busy} className="flex w-full items-center justify-center gap-2.5 rounded-full border px-3 py-3 text-sm font-medium" style={{ background: "#FFFFFF", borderColor: "#747775", color: "#1F1F1F" }}><GoogleMark />Continue with Google</button>
-          <button onClick={() => social("lovable")} disabled={busy} className="flex w-full items-center justify-center gap-2.5 rounded-full border-2 border-primary bg-card px-3 py-3 text-sm font-bold text-primary"><LovableMark className="h-[18px] w-[18px]" />Continue with Lovable</button>
+          <Button type="button" onClick={() => social("google")} disabled={busy} className="flex h-auto w-full items-center justify-center gap-2.5 rounded-full border px-3 py-3 text-sm font-medium" style={{ background: "#FFFFFF", borderColor: "#747775", color: "#1F1F1F" }}><GoogleMark />Continue with Google</Button>
+          <Button type="button" variant="outline" onClick={() => social("lovable")} disabled={busy} className="flex h-auto w-full items-center justify-center gap-2.5 rounded-full border-2 border-primary bg-card px-3 py-3 text-sm font-bold text-primary"><LovableMark className="h-[18px] w-[18px]" />Continue with Lovable</Button>
         </div>
       </section>
     </div>

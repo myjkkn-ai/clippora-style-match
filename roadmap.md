@@ -1,6 +1,7 @@
 # Clippora roadmap
 
 - [x] Secure customer accounts, profiles, wishlist, orders, bills, reviews, feedback and settings.
+- [x] Repair email/password registration, sign-in, password reset and social sign-in configuration with profile creation on signup.
 - [x] Pay-on-delivery Cloud checkout with server-validated fixed prices.
 - [x] Owner-only Admin Login and dashboard for orders, customers, bills, products, offers, suggestions, reviews, feedback, visitor counts and settings, protected by server-checked roles.
 - [x] Scanner unavailable-product suggestions.
