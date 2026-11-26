@@ -2,9 +2,11 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Heart, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { ShopShell } from "@/components/shop-shell";
+import { ProductReviews } from "@/components/product-reviews";
 import { categoryLabels, useCart, useProducts, useWishlist } from "@/lib/clips-store";
+import type { Review } from "@/lib/clippora.functions";
 
-export function ProductDetail({ id }: { id: string }) {
+export function ProductDetail({ id, initialReviews }: { id: string; initialReviews: Review[] }) {
   const products = useProducts();
   const { wish, toggle } = useWishlist();
   const { add } = useCart();
@@ -35,9 +37,10 @@ export function ProductDetail({ id }: { id: string }) {
             <button onClick={addItems} className="flex flex-1 items-center justify-center gap-2 rounded-full border-2 border-primary py-3 text-sm font-bold text-primary"><ShoppingBag className="h-4 w-4" /> Add to Cart</button>
             <button onClick={buyNow} className="flex-1 rounded-full bg-primary py-3 text-sm font-bold text-primary-foreground">Buy Now · ₹{product.price * quantity}</button>
           </div>
-          <p className="mt-4 text-center text-xs text-muted-foreground">Pay on delivery · Your order appears in My Orders</p>
+          <p className="mt-4 text-center text-xs text-muted-foreground">Pay on delivery · Secure online orders · Downloadable bill</p>
         </div>
       </div>
+      <ProductReviews productId={id} initialReviews={initialReviews} />
     </ShopShell>
   );
 }

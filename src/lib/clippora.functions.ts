@@ -182,10 +182,10 @@ export const getAdminDashboard = createServerFn({ method: "GET" }).middleware([r
   for (const result of [orders, reviews, suggestions, feedback]) if (result.error) throw new Error(result.error.message);
   return {
     isAdmin: true,
-    orders: orders.data.map(mapOrder),
-    reviews: reviews.data.map((row) => ({ id: row.id, productId: row.product_id, customerName: row.customer_name, rating: row.rating, review: row.review, createdAt: row.created_at })),
-    suggestions: suggestions.data.map((row) => ({ id: row.id, customerName: row.customer_name, productCode: row.product_code, productName: row.product_name, details: row.details, status: row.status, createdAt: row.created_at })),
-    feedback: feedback.data.map((row) => ({ id: row.id, customerName: row.customer_name, topic: row.topic, message: row.message, createdAt: row.created_at })),
+    orders: (orders.data ?? []).map(mapOrder),
+    reviews: (reviews.data ?? []).map((row) => ({ id: row.id, productId: row.product_id, customerName: row.customer_name, rating: row.rating, review: row.review, createdAt: row.created_at })),
+    suggestions: (suggestions.data ?? []).map((row) => ({ id: row.id, customerName: row.customer_name, productCode: row.product_code, productName: row.product_name, details: row.details, status: row.status, createdAt: row.created_at })),
+    feedback: (feedback.data ?? []).map((row) => ({ id: row.id, customerName: row.customer_name, topic: row.topic, message: row.message, createdAt: row.created_at })),
   };
 });
 

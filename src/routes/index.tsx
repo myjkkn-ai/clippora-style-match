@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Search, ShoppingBag, Heart, Package, Sparkles, ArrowRight, ScanLine, Grid2X2 } from "lucide-react";
+import { Search, ShoppingBag, Heart, Package, Sparkles, ArrowRight, ScanLine, Grid2X2, Settings } from "lucide-react";
 import promo from "@/assets/promo.jpg";
 import { ProductCard } from "@/components/product-card";
 import { ShopShell } from "@/components/shop-shell";
@@ -48,10 +48,11 @@ function Index() {
         <Search className="h-5 w-5 text-muted-foreground" /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search clips, bows, scrunchies…" aria-label="Search all products" className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" /><button className="text-xs font-bold text-primary">Search</button>
       </form>
 
-      <div className="mx-5 mt-5 grid grid-cols-3 gap-2 md:mx-8">
+      <div className="mx-5 mt-5 grid grid-cols-4 gap-2 md:mx-8">
         <QuickLink to="/categories" icon={<Grid2X2 className="h-4 w-4" />} label="Categories" />
         <QuickLink to="/scanner" icon={<ScanLine className="h-4 w-4" />} label="Scan a code" />
         <QuickLink to="/orders" icon={<Package className="h-4 w-4" />} label="My Orders" />
+        <QuickLink to="/settings" icon={<Settings className="h-4 w-4" />} label="Settings" />
       </div>
 
       <section className="mt-6 md:px-3">
@@ -82,7 +83,7 @@ function Index() {
   );
 }
 
-function QuickLink({ to, icon, label }: { to: "/categories" | "/scanner" | "/orders"; icon: ReactNode; label: string }) {
+function QuickLink({ to, icon, label }: { to: "/categories" | "/scanner" | "/orders" | "/settings"; icon: ReactNode; label: string }) {
   return <Link to={to} className="flex items-center justify-center gap-1.5 rounded-2xl bg-card px-2 py-3 text-[11px] font-bold text-primary shadow-soft">{icon}{label}</Link>;
 }
 function CategoryLink({ category, product }: { category: Category; product?: Product | undefined }) {

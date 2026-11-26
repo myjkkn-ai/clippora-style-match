@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { getCloudWishlist, toggleCloudWishlist } from "@/lib/wishlist.functions";
 import a1 from "@/assets/clip-1.jpg.asset.json";
 import a2 from "@/assets/clip-2.jpg.asset.json";
 import a3 from "@/assets/clip-3.jpg.asset.json";
@@ -130,19 +133,33 @@ export function useProducts() {
 export const useClips = () => useProducts().filter((p) => p.category === "clips");
 export const saveClips = (clips: Product[]) => saveProducts([...readProducts().filter((p) => p.category !== "clips"), ...clips]);
 
-export function useWishlist() {
-  const [wish, setWish] = useState<string[]>([]);
+export function useWishlist(initialWish: string[] = []) {
+  const [wish, setWish] = useState<string[]>(initialWish);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
+    let active = true;
     const update = () => setWish(parse<string[]>(localStorage.getItem("clippora_wish"), []));
     update(); listeners.add(update);
-    return () => { listeners.delete(update); };
+    void supabase.auth.getSession().then(async ({ data }) => {
+      if (!data.session) { if (active) setReady(true); return; }
+      try {
+        const ids = await getCloudWishlist();
+        localStorage.setItem("clippora_wish", JSON.stringify(ids));
+        if (active) { setWish(ids); setReady(true); }
+      } catch { if (active) setReady(true); }
+    });
+    return () => { active = false; listeners.delete(update); };
   }, []);
   const toggle = (id: string) => {
     const current = parse<string[]>(localStorage.getItem("clippora_wish"), []);
-    localStorage.setItem("clippora_wish", JSON.stringify(current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
-    emit();
+    const next = current.includes(id) ? current.filter((x) => x !== id) : [...current, id];
+    localStorage.setItem("clippora_wish", JSON.stringify(next)); setWish(next); emit();
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!data.session) return;
+      return toggleCloudWishlist({ data: { productId: id } }).catch(() => toast.error("Wishlist could not be synced. Please try again."));
+    });
   };
-  return { wish, toggle };
+  return { wish, toggle, ready };
 }
 
 export type CartQuantities = Record<string, number>;
