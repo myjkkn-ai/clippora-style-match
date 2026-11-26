@@ -11,7 +11,7 @@ describe("App routing", () => {
     "/", "/shop", "/clips", "/clips/c1", "/categories", "/category/scrunchies",
     "/category/headbands", "/category/bows", "/product/s1", "/search",
     "/wishlist", "/cart", "/checkout", "/orders", "/scanner", "/profile",
-    "/auth", "/auth/callback", "/reset-password", "/settings", "/bills", "/admin",
+    "/auth", "/auth/callback", "/reset-password", "/settings", "/bills", "/admin", "/admin-login",
   ])("matches a real page for %s", (path) => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     const matches = router.matchRoutes(path);

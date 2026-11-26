@@ -3,6 +3,7 @@ import {
   Outlet,
   Link,
   createRootRouteWithContext,
+  useLocation,
   useRouter,
   HeadContent,
   Scripts,
@@ -125,6 +126,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  const location = useLocation();
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
@@ -133,6 +135,18 @@ function RootComponent() {
     });
     return () => data.subscription.unsubscribe();
   }, [queryClient, router]);
+
+  useEffect(() => {
+    const key = `clippora_visit:${location.pathname}`;
+    if (sessionStorage.getItem(key)) return;
+    let visitorToken = localStorage.getItem("clippora_visitor_token");
+    if (!visitorToken) {
+      visitorToken = crypto.randomUUID();
+      localStorage.setItem("clippora_visitor_token", visitorToken);
+    }
+    sessionStorage.setItem(key, "1");
+    void supabase.auth.getUser().then(({ data }) => supabase.from("site_visits").insert({ visitor_token: visitorToken, page_path: location.pathname, user_id: data.user?.id ?? null }));
+  }, [location.pathname]);
 
   return (
     <QueryClientProvider client={queryClient}>

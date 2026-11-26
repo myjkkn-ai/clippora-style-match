@@ -14,6 +14,87 @@ export type Database = {
   }
   public: {
     Tables: {
+      catalog_products: {
+        Row: {
+          category: string
+          clip_kind: string | null
+          code: string
+          colors: Json
+          description: string
+          id: string
+          image_url: string
+          is_active: boolean
+          name: string
+          price: number
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          clip_kind?: string | null
+          code: string
+          colors?: Json
+          description?: string
+          id: string
+          image_url?: string
+          is_active?: boolean
+          name: string
+          price: number
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          clip_kind?: string | null
+          code?: string
+          colors?: Json
+          description?: string
+          id?: string
+          image_url?: string
+          is_active?: boolean
+          name?: string
+          price?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      combo_offers: {
+        Row: {
+          created_at: string
+          description: string
+          expires_at: string | null
+          id: string
+          image_path: string
+          included_products: Json
+          is_active: boolean
+          offer_price: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          expires_at?: string | null
+          id?: string
+          image_path?: string
+          included_products?: Json
+          is_active?: boolean
+          offer_price: number
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          expires_at?: string | null
+          id?: string
+          image_path?: string
+          included_products?: Json
+          is_active?: boolean
+          offer_price?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       feedback: {
         Row: {
           created_at: string
@@ -83,6 +164,7 @@ export type Database = {
         Row: {
           address: string
           created_at: string
+          customer_email: string
           customer_name: string
           id: string
           order_number: string
@@ -96,6 +178,7 @@ export type Database = {
         Insert: {
           address: string
           created_at?: string
+          customer_email?: string
           customer_name: string
           id?: string
           order_number?: string
@@ -109,6 +192,7 @@ export type Database = {
         Update: {
           address?: string
           created_at?: string
+          customer_email?: string
           customer_name?: string
           id?: string
           order_number?: string
@@ -214,6 +298,30 @@ export type Database = {
           review?: string
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      site_visits: {
+        Row: {
+          created_at: string
+          id: string
+          page_path: string
+          user_id: string | null
+          visitor_token: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          page_path?: string
+          user_id?: string | null
+          visitor_token: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          page_path?: string
+          user_id?: string | null
+          visitor_token?: string
         }
         Relationships: []
       }

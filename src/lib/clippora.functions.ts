@@ -5,9 +5,10 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { defaultProducts, getFixedPrice, type Category, type ClipKind } from "@/lib/clips-store";
 import { reviewInputSchema } from "@/lib/review-rules";
+import { adminOrderStatusSchema, adminPaymentStatusSchema } from "@/lib/admin-rules";
 
 export type PaymentStatus = "pending" | "paid" | "failed";
-export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered";
+export type OrderStatus = "pending" | "confirmed" | "completed" | "cancelled";
 export type PaymentMethod = "pay_on_delivery" | "google_pay";
 export type StoreOrder = {
   id: string;
@@ -17,13 +18,14 @@ export type StoreOrder = {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   total: number;
-  customer: { name: string; phone: string; address: string };
+  customer: { name: string; email: string; phone: string; address: string };
   items: { productId: string; name: string; price: number; img: string; quantity: number }[];
 };
 export type ProfileData = { name: string; phone: string; address: string; preferences: { orderUpdates: boolean; offers: boolean } };
 export type Review = { id: string; productId: string; customerName: string; rating: number; review: string; createdAt: string };
 export type Suggestion = { id: string; customerName: string; productCode: string; productName: string; details: string; status: string; createdAt: string };
 export type Feedback = { id: string; customerName: string; topic: string; message: string; createdAt: string };
+export type AdminOffer = { id: string; title: string; description: string; imagePath: string; includedProducts: string[]; offerPrice: number; expiresAt: string | null; isActive: boolean };
 
 const profileSchema = z.object({
   name: z.string().trim().min(2).max(100),
@@ -49,7 +51,7 @@ function mapOrder(row: OrderRow): StoreOrder {
   return {
     id: row.id, orderNumber: row.order_number, date: row.created_at,
     status: row.status as OrderStatus, paymentMethod: row.payment_method as PaymentMethod, paymentStatus: row.payment_status as PaymentStatus,
-    total: row.total, customer: { name: row.customer_name, phone: row.phone, address: row.address },
+    total: row.total, customer: { name: row.customer_name, email: row.customer_email, phone: row.phone, address: row.address },
     items: row.order_items.map((item) => ({ productId: item.product_id, name: item.product_name, price: item.product_price, img: item.product_image, quantity: item.quantity })),
   };
 }
@@ -106,8 +108,9 @@ export const createOrder = createServerFn({ method: "POST" }).middleware([requir
     };
   });
   const total = lines.reduce((sum, item) => sum + item.product_price * item.quantity, 0);
+  const email = typeof context.claims.email === "string" ? context.claims.email : "";
   const { data: inserted, error } = await context.supabase.from("orders").insert({
-    user_id: context.userId, customer_name: data.customer.name, phone: data.customer.phone, address: data.customer.address,
+    user_id: context.userId, customer_name: data.customer.name, customer_email: email, phone: data.customer.phone, address: data.customer.address,
     payment_method: data.paymentMethod, payment_status: "pending", status: "pending", total,
   }).select("*").single();
   if (error) throw new Error(error.message);
@@ -173,26 +176,66 @@ export const toggleWishlist = createServerFn({ method: "POST" }).middleware([req
 
 export const getAdminDashboard = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  if (isAdmin !== true) return { isAdmin: false, orders: [] as StoreOrder[], reviews: [] as Review[], suggestions: [] as Suggestion[], feedback: [] as Feedback[] };
-  const [orders, reviews, suggestions, feedback] = await Promise.all([
+  if (isAdmin !== true) return { isAdmin: false, orders: [] as StoreOrder[], reviews: [] as Review[], suggestions: [] as Suggestion[], feedback: [] as Feedback[], offers: [] as AdminOffer[], visitorCount: 0 };
+  const [orders, reviews, suggestions, feedback, offers, visits] = await Promise.all([
     context.supabase.from("orders").select("*, order_items(*)").order("created_at", { ascending: false }),
     context.supabase.from("reviews").select("*").order("created_at", { ascending: false }),
     context.supabase.from("product_suggestions").select("*").order("created_at", { ascending: false }),
     context.supabase.from("feedback").select("*").order("created_at", { ascending: false }),
+    context.supabase.from("combo_offers").select("*").order("created_at", { ascending: false }),
+    context.supabase.from("site_visits").select("visitor_token"),
   ]);
-  for (const result of [orders, reviews, suggestions, feedback]) if (result.error) throw new Error(result.error.message);
+  for (const result of [orders, reviews, suggestions, feedback, offers, visits]) if (result.error) throw new Error(result.error.message);
   return {
     isAdmin: true,
     orders: (orders.data ?? []).map(mapOrder),
     reviews: (reviews.data ?? []).map((row) => ({ id: row.id, productId: row.product_id, customerName: row.customer_name, rating: row.rating, review: row.review, createdAt: row.created_at })),
     suggestions: (suggestions.data ?? []).map((row) => ({ id: row.id, customerName: row.customer_name, productCode: row.product_code, productName: row.product_name, details: row.details, status: row.status, createdAt: row.created_at })),
     feedback: (feedback.data ?? []).map((row) => ({ id: row.id, customerName: row.customer_name, topic: row.topic, message: row.message, createdAt: row.created_at })),
+    offers: (offers.data ?? []).map((row) => ({ id: row.id, title: row.title, description: row.description, imagePath: row.image_path, includedProducts: Array.isArray(row.included_products) ? row.included_products.filter((item): item is string => typeof item === "string") : [], offerPrice: row.offer_price, expiresAt: row.expires_at, isActive: row.is_active })),
+    visitorCount: new Set((visits.data ?? []).map((visit) => visit.visitor_token)).size,
   };
 });
 
-export const updateAdminOrder = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ orderId: z.string().uuid(), status: z.enum(["pending", "confirmed", "shipped", "delivered"]), paymentStatus: z.enum(["pending", "paid", "failed"]) })).handler(async ({ data, context }) => {
+export const updateAdminOrder = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ orderId: z.string().uuid(), status: adminOrderStatusSchema, paymentStatus: adminPaymentStatusSchema })).handler(async ({ data, context }) => {
   await requireAdmin(context.supabase, context.userId);
   const { error } = await context.supabase.from("orders").update({ status: data.status, payment_status: data.paymentStatus }).eq("id", data.orderId);
+  if (error) throw new Error(error.message);
+  return { success: true };
+});
+
+export const verifyAdminAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ ownerName: z.string().trim().min(2).max(100) })).handler(async ({ data, context }) => {
+  await requireAdmin(context.supabase, context.userId);
+  const { data: profile, error } = await context.supabase.from("profiles").select("full_name").eq("id", context.userId).maybeSingle();
+  if (error) throw new Error(error.message);
+  const configuredName = profile?.full_name.trim();
+  if (configuredName && configuredName.localeCompare(data.ownerName, undefined, { sensitivity: "accent" }) !== 0) throw new Error("The owner name does not match this administrator account.");
+  return { success: true };
+});
+
+const offerSchema = z.object({
+  id: z.string().uuid().optional(),
+  title: z.string().trim().min(2).max(160),
+  description: z.string().trim().max(1500),
+  imagePath: z.string().trim().max(500),
+  includedProducts: z.array(z.string().min(1).max(100)).min(1).max(20),
+  offerPrice: z.number().int().min(1).max(100_000),
+  expiresAt: z.string().datetime().nullable(),
+  isActive: z.boolean(),
+});
+
+export const saveAdminOffer = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(offerSchema).handler(async ({ data, context }) => {
+  await requireAdmin(context.supabase, context.userId);
+  const payload = { title: data.title, description: data.description, image_path: data.imagePath, included_products: data.includedProducts, offer_price: data.offerPrice, expires_at: data.expiresAt, is_active: data.isActive, updated_at: new Date().toISOString() };
+  const query = data.id ? context.supabase.from("combo_offers").update(payload).eq("id", data.id) : context.supabase.from("combo_offers").insert(payload);
+  const { error } = await query;
+  if (error) throw new Error(error.message);
+  return { success: true };
+});
+
+export const archiveAdminOffer = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ id: z.string().uuid() })).handler(async ({ data, context }) => {
+  await requireAdmin(context.supabase, context.userId);
+  const { error } = await context.supabase.from("combo_offers").update({ is_active: false, updated_at: new Date().toISOString() }).eq("id", data.id);
   if (error) throw new Error(error.message);
   return { success: true };
 });

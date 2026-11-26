@@ -8,6 +8,27 @@
       "when": 1795593112592,
       "tag": "0000_create_clippora_customer_and_admin_data",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795697614896,
+      "tag": "0001_add_owner_catalog_offers_and_visits",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795697660340,
+      "tag": "0002_add_order_customer_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795697701202,
+      "tag": "0003_allow_catalog_sync_for_removed_products",
+      "breakpoints": true
     }
   ]
 }

@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { invoiceHtml } from "@/lib/invoice";
 import { reviewInputSchema } from "@/lib/review-rules";
+import { adminOrderStatusSchema } from "@/lib/admin-rules";
 import type { StoreOrder } from "@/lib/clippora.functions";
 
 const order: StoreOrder = {
   id: "order-1", orderNumber: "CLIP-1001", date: "2026-01-02T00:00:00.000Z",
-  customer: { name: "Customer <script>", phone: "9876543210", address: "Chennai & Co" },
+  customer: { name: "Customer <script>", email: "customer@example.com", phone: "9876543210", address: "Chennai & Co" },
   items: [{ productId: "s1", name: "Blush Satin Scrunchie", price: 15, quantity: 2, img: "photo.jpg" }],
   total: 30, paymentMethod: "pay_on_delivery", paymentStatus: "pending", status: "confirmed",
 };
@@ -31,5 +32,14 @@ describe("customer rating rules", () => {
   });
   it.each([0, 6, 2.5])("rejects invalid rating %s", (rating) => {
     expect(reviewInputSchema.safeParse({ productId: "s1", rating, review: "Beautiful quality" }).success).toBe(false);
+  });
+});
+
+describe("owner order-status rules", () => {
+  it.each(["pending", "confirmed", "completed", "cancelled"])("allows the requested %s order status", (status) => {
+    expect(adminOrderStatusSchema.safeParse(status).success).toBe(true);
+  });
+  it("rejects an unrecognised order status", () => {
+    expect(adminOrderStatusSchema.safeParse("shipped").success).toBe(false);
   });
 });

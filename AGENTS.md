@@ -34,3 +34,4 @@ use the editor.
 - Keep private profile, order, wishlist, review, feedback and admin mutations in authenticated TanStack server functions; browser storage is only a guest convenience, never a security boundary.
 - Gate customer pages through the `_authenticated` pathless layout and owner access through `public.user_roles` plus `has_role`; never derive admin privileges from editable profile fields or local storage.
 - Recompute checkout prices on the server from the fixed catalog rules so browser-submitted totals cannot change what a customer is charged.
+- Keep owner catalogue and combo-offer changes in server-checked admin functions and use owner-only storage rules for uploaded offer images, so customer browsers cannot alter shared shop content.

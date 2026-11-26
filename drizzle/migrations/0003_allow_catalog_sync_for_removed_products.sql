@@ -1,0 +1,2 @@
+DROP POLICY "Visitors read active catalog products" ON public.catalog_products;
+CREATE POLICY "Visitors sync catalog products" ON public.catalog_products FOR SELECT TO anon, authenticated USING (TRUE);

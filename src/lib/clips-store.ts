@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { getCloudWishlist, toggleCloudWishlist } from "@/lib/wishlist.functions";
+import { getPublicCatalogProducts } from "@/lib/catalog.functions";
 import a1 from "@/assets/clip-1.jpg.asset.json";
 import a2 from "@/assets/clip-2.jpg.asset.json";
 import a3 from "@/assets/clip-3.jpg.asset.json";
@@ -126,6 +127,24 @@ export function useProducts() {
   useEffect(() => {
     const update = () => setProducts(readProducts());
     update(); listeners.add(update);
+    let active = true;
+    void getPublicCatalogProducts().then((records) => {
+      if (!active || records.length === 0) return;
+      const live = records.map((record) => normalizeProduct({
+        id: record.id,
+        code: record.code,
+        name: record.name,
+        description: record.description,
+        img: record.imageUrl,
+        category: record.category,
+        ...(record.kind ? { kind: record.kind } : {}),
+        colors: record.colors,
+        price: record.price,
+      }));
+      const inactive = new Set(records.filter((record) => !record.isActive).map((record) => record.id));
+      const overridden = new Set(live.map((product) => product.id));
+      setProducts([...defaultProducts.filter((product) => !overridden.has(product.id) && !inactive.has(product.id)), ...live.filter((product) => !inactive.has(product.id))]);
+    }).catch(() => { /* Offline visitors keep the boutique catalogue available. */ });
     return () => { listeners.delete(update); };
   }, []);
   return products;
