@@ -39,6 +39,7 @@ function CheckoutPage() {
     try {
       const order = await createOrder({ data: { customer, paymentMethod: "pay_on_delivery", items: items.map(({ product, quantity }) => ({ productId: product.id, name: product.name, img: product.img, category: product.category, kind: product.kind, quantity })) } });
       await saveMyProfile({ data: { ...customer, preferences } });
+      window.__lovableEvents?.track?.("project.checkout_completed", { order_id: order.id, total: order.total, item_count: items.length, payment_method: "pay_on_delivery" });
       saveProfile(customer); clear();
       await navigate({ to: "/order-confirmation/$orderId", params: { orderId: order.id } });
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Your order could not be placed. Please try again."); }

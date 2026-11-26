@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "events": {
+    "project.add_to_cart": {
+      "event_schema_version": 1,
+      "description": "A shopper adds one or more products to the cart.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "product_id": {
+            "type": "string"
+          },
+          "quantity": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "source": {
+            "enum": [
+              "product_card",
+              "product_detail"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "quantity",
+          "source"
+        ],
+        "type": "object"
+      }
+    },
+    "project.checkout_completed": {
+      "event_schema_version": 1,
+      "description": "A signed-in shopper successfully places an order.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "item_count": {
+            "minimum": 1,
+            "type": "integer"
+          },
+          "order_id": {
+            "type": "string"
+          },
+          "payment_method": {
+            "enum": [
+              "pay_on_delivery"
+            ],
+            "type": "string"
+          },
+          "total": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "order_id",
+          "total",
+          "item_count",
+          "payment_method"
+        ],
+        "type": "object"
+      }
+    },
+    "project.product_viewed": {
+      "event_schema_version": 1,
+      "description": "A shopper opens a product from a product card.",
+      "privacy": {
+        "contains_pii": false,
+        "purpose": "product_analytics"
+      },
+      "properties_schema": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "clips",
+              "scrunchies",
+              "headbands",
+              "bows"
+            ],
+            "type": "string"
+          },
+          "product_id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "category"
+        ],
+        "type": "object"
+      }
+    }
+  }
+}

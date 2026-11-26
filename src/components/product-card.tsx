@@ -9,13 +9,14 @@ export function ProductCard({ product, horizontal = false, onEdit, onRemove }: {
   const [added, setAdded] = useState(false);
   const addToCart = () => {
     add(product.id);
+    window.__lovableEvents?.track?.("project.add_to_cart", { product_id: product.id, quantity: 1, source: "product_card" });
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1200);
   };
   return (
     <article className={`${horizontal ? "w-44 shrink-0" : "w-full"} flex flex-col rounded-3xl bg-card p-2.5 shadow-soft`}>
       <div className="relative overflow-hidden rounded-2xl bg-muted">
-        <Link to="/product/$id" params={{ id: product.id }} aria-label={`View ${product.name}`}>
+        <Link to="/product/$id" params={{ id: product.id }} aria-label={`View ${product.name}`} onClick={() => window.__lovableEvents?.track?.("project.product_viewed", { product_id: product.id, category: product.category })}>
           <img src={product.img} alt={product.name} loading="lazy" className="aspect-square w-full object-cover transition-transform duration-300 hover:scale-105" />
         </Link>
         <button aria-label={`${wish.includes(product.id) ? "Remove" : "Add"} ${product.name} ${wish.includes(product.id) ? "from" : "to"} wishlist`} onClick={() => toggle(product.id)} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-card shadow-soft">
@@ -28,7 +29,7 @@ export function ProductCard({ product, horizontal = false, onEdit, onRemove }: {
           </div>
         )}
       </div>
-      <Link to="/product/$id" params={{ id: product.id }} className="mt-2 line-clamp-2 min-h-9 text-sm font-bold leading-tight">{product.name}</Link>
+      <Link to="/product/$id" params={{ id: product.id }} className="mt-2 line-clamp-2 min-h-9 text-sm font-bold leading-tight" onClick={() => window.__lovableEvents?.track?.("project.product_viewed", { product_id: product.id, category: product.category })}>{product.name}</Link>
       <div className="mt-1 flex items-center justify-between gap-1">
         <span className="font-extrabold text-primary">₹{product.price}</span>
         <span className="text-[10px] font-semibold text-muted-foreground">{product.code}</span>

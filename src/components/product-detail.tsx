@@ -15,8 +15,8 @@ export function ProductDetail({ id, initialReviews }: { id: string; initialRevie
   const [message, setMessage] = useState("");
   const product = products.find((p) => p.id === id);
   if (!product) return <ShopShell className="grid place-items-center p-6 text-center"><div><p className="font-display text-2xl font-bold">Product not found</p><Link to="/shop" className="mt-4 inline-block rounded-full bg-primary px-5 py-2 text-sm font-bold text-primary-foreground">Back to shop</Link></div></ShopShell>;
-  const addItems = () => { add(product.id, quantity); setMessage(`${quantity} ${quantity === 1 ? "item" : "items"} added to your cart`); window.setTimeout(() => setMessage(""), 1800); };
-  const buyNow = async () => { add(product.id, quantity); await navigate({ to: "/checkout" }); };
+  const addItems = () => { add(product.id, quantity); window.__lovableEvents?.track?.("project.add_to_cart", { product_id: product.id, quantity, source: "product_detail" }); setMessage(`${quantity} ${quantity === 1 ? "item" : "items"} added to your cart`); window.setTimeout(() => setMessage(""), 1800); };
+  const buyNow = async () => { add(product.id, quantity); window.__lovableEvents?.track?.("project.add_to_cart", { product_id: product.id, quantity, source: "product_detail" }); await navigate({ to: "/checkout" }); };
   return (
     <ShopShell>
       <div className="md:grid md:grid-cols-2 md:gap-8 md:p-8">
