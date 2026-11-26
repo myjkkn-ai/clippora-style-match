@@ -1,11 +1,7 @@
 import { Download, Printer } from "lucide-react";
 import type { StoreOrder } from "@/lib/clippora.functions";
+import { invoiceHtml } from "@/lib/invoice";
 
-function escapeHtml(value: string) { return value.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[character] ?? character); }
-export function invoiceHtml(order: StoreOrder) {
-  const rows = order.items.map((item) => `<tr><td>${escapeHtml(item.name)}</td><td>${item.quantity}</td><td>₹${item.price}</td><td>₹${item.price * item.quantity}</td></tr>`).join("");
-  return `<!doctype html><html><head><meta charset="utf-8"><title>Clippora ${escapeHtml(order.orderNumber)}</title><style>body{font-family:Arial,sans-serif;color:#372744;padding:40px;max-width:760px;margin:auto}h1{color:#8757b5}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;padding:12px;border-bottom:1px solid #e5d9ee}th:last-child,td:last-child{text-align:right}.total{font-size:24px;font-weight:bold;text-align:right;margin-top:24px}.muted{color:#766b7d;font-size:14px;line-height:1.6}</style></head><body><h1>Clippora</h1><p>Clip it. Style it. Love it.</p><h2>Order bill ${escapeHtml(order.orderNumber)}</h2><p class="muted">${new Intl.DateTimeFormat("en-IN", { dateStyle: "long", timeStyle: "short" }).format(new Date(order.date))}<br>${escapeHtml(order.customer.name)}<br>${escapeHtml(order.customer.phone)}<br>${escapeHtml(order.customer.address)}</p><table><thead><tr><th>Product</th><th>Qty</th><th>Price</th><th>Amount</th></tr></thead><tbody>${rows}</tbody></table><p class="total">Total ₹${order.total}</p><p>Payment: ${order.paymentMethod === "google_pay" ? "Google Pay / UPI" : "Pay on delivery"} · ${escapeHtml(order.paymentStatus)}</p></body></html>`;
-}
 export function downloadInvoice(order: StoreOrder) {
   const url = URL.createObjectURL(new Blob([invoiceHtml(order)], { type: "text/html;charset=utf-8" }));
   const anchor = document.createElement("a"); anchor.href = url; anchor.download = `Clippora-${order.orderNumber}.html`; anchor.click(); URL.revokeObjectURL(url);

@@ -1,0 +1,35 @@
+import { describe, expect, it } from "vitest";
+import { invoiceHtml } from "@/lib/invoice";
+import { reviewInputSchema } from "@/lib/review-rules";
+import type { StoreOrder } from "@/lib/clippora.functions";
+
+const order: StoreOrder = {
+  id: "order-1", orderNumber: "CLIP-1001", date: "2026-01-02T00:00:00.000Z",
+  customer: { name: "Customer <script>", phone: "9876543210", address: "Chennai & Co" },
+  items: [{ productId: "s1", name: "Blush Satin Scrunchie", price: 15, quantity: 2, img: "photo.jpg" }],
+  total: 30, paymentMethod: "pay_on_delivery", paymentStatus: "pending", status: "confirmed",
+};
+
+describe("downloadable invoice rules", () => {
+  it("shows the exact ₹30 total and pending payment state", () => {
+    const html = invoiceHtml(order);
+    expect(html).toContain("Total: ₹30");
+    expect(html).toContain("Status: PENDING");
+    expect(html).toContain("Qty 2");
+  });
+  it("escapes customer text before creating the downloadable bill", () => {
+    const html = invoiceHtml(order);
+    expect(html).not.toContain("Customer <script>");
+    expect(html).toContain("Customer &lt;script&gt;");
+    expect(html).toContain("Chennai &amp; Co");
+  });
+});
+
+describe("customer rating rules", () => {
+  it.each([1, 5])("accepts the boundary rating %i", (rating) => {
+    expect(reviewInputSchema.safeParse({ productId: "s1", rating, review: "Beautiful quality" }).success).toBe(true);
+  });
+  it.each([0, 6, 2.5])("rejects invalid rating %s", (rating) => {
+    expect(reviewInputSchema.safeParse({ productId: "s1", rating, review: "Beautiful quality" }).success).toBe(false);
+  });
+});

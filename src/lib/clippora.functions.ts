@@ -4,6 +4,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { defaultProducts, getFixedPrice, type Category, type ClipKind } from "@/lib/clips-store";
+import { reviewInputSchema } from "@/lib/review-rules";
 
 export type PaymentStatus = "pending" | "paid" | "failed";
 export type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered";
@@ -129,7 +130,7 @@ export const getProductReviews = createServerFn({ method: "GET" }).inputValidato
   return rows.map((row) => ({ id: row.id, productId: row.product_id, customerName: row.customer_name, rating: row.rating, review: row.review, createdAt: row.created_at }));
 });
 
-export const submitReview = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ productId: z.string().min(1).max(100), rating: z.number().int().min(1).max(5), review: z.string().trim().min(3).max(1000) })).handler(async ({ data, context }) => {
+export const submitReview = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(reviewInputSchema).handler(async ({ data, context }) => {
   const { data: purchases, error: purchaseError } = await context.supabase.from("orders").select("id, order_items!inner(product_id)").eq("order_items.product_id", data.productId).limit(1);
   if (purchaseError) throw new Error(purchaseError.message);
   if (!purchases.length) throw new Error("You can review this product after purchasing it.");

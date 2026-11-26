@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Clippora architecture
+
+- Keep private profile, order, wishlist, review, feedback and admin mutations in authenticated TanStack server functions; browser storage is only a guest convenience, never a security boundary.
+- Gate customer pages through the `_authenticated` pathless layout and owner access through `public.user_roles` plus `has_role`; never derive admin privileges from editable profile fields or local storage.
+- Recompute checkout prices on the server from the fixed catalog rules so browser-submitted totals cannot change what a customer is charged.
