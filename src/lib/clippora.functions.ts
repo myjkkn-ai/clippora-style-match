@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { defaultProducts, getFixedPrice, type Category, type ClipKind } from "@/lib/clips-store";
 import { reviewInputSchema } from "@/lib/review-rules";
-import { adminOrderStatusSchema, adminPaymentStatusSchema } from "@/lib/admin-rules";
+import { adminOrderStatusSchema, adminPaymentStatusSchema, hasAdminRole } from "@/lib/admin-rules";
 
 export type PaymentStatus = "pending" | "paid" | "failed";
 export type OrderStatus = "pending" | "confirmed" | "completed" | "cancelled";
@@ -66,7 +66,7 @@ async function customerName(supabase: { from: (table: "profiles") => any }, user
 }
 async function requireAdmin(supabase: any, userId: string) {
   const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  if (error || data !== true) throw new Error("Admin access only");
+  if (error || !hasAdminRole(data)) throw new Error("Admin access only");
 }
 function publicClient() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -176,7 +176,7 @@ export const toggleWishlist = createServerFn({ method: "POST" }).middleware([req
 
 export const getAdminDashboard = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  if (isAdmin !== true) return { isAdmin: false, orders: [] as StoreOrder[], reviews: [] as Review[], suggestions: [] as Suggestion[], feedback: [] as Feedback[], offers: [] as AdminOffer[], visitorCount: 0 };
+  if (!hasAdminRole(isAdmin)) return { isAdmin: false, orders: [] as StoreOrder[], reviews: [] as Review[], suggestions: [] as Suggestion[], feedback: [] as Feedback[], offers: [] as AdminOffer[], visitorCount: 0 };
   const [orders, reviews, suggestions, feedback, offers, visits] = await Promise.all([
     context.supabase.from("orders").select("*, order_items(*)").order("created_at", { ascending: false }),
     context.supabase.from("reviews").select("*").order("created_at", { ascending: false }),
@@ -204,12 +204,8 @@ export const updateAdminOrder = createServerFn({ method: "POST" }).middleware([r
   return { success: true };
 });
 
-export const verifyAdminAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ ownerName: z.string().trim().min(2).max(100) })).handler(async ({ data, context }) => {
+export const verifyAdminAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({})).handler(async ({ context }) => {
   await requireAdmin(context.supabase, context.userId);
-  const { data: profile, error } = await context.supabase.from("profiles").select("full_name").eq("id", context.userId).maybeSingle();
-  if (error) throw new Error(error.message);
-  const configuredName = profile?.full_name.trim();
-  if (configuredName && configuredName.localeCompare(data.ownerName, undefined, { sensitivity: "accent" }) !== 0) throw new Error("The owner name does not match this administrator account.");
   return { success: true };
 });
 

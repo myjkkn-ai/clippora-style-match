@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { invoiceHtml } from "@/lib/invoice";
 import { reviewInputSchema } from "@/lib/review-rules";
-import { adminOrderStatusSchema } from "@/lib/admin-rules";
+import { adminOrderStatusSchema, hasAdminRole } from "@/lib/admin-rules";
 import type { StoreOrder } from "@/lib/clippora.functions";
 
 const order: StoreOrder = {
@@ -41,5 +41,12 @@ describe("owner order-status rules", () => {
   });
   it("rejects an unrecognised order status", () => {
     expect(adminOrderStatusSchema.safeParse("shipped").success).toBe(false);
+  });
+});
+
+describe("owner access rules", () => {
+  it("allows only a server-confirmed admin role to open owner controls", () => {
+    expect(hasAdminRole(true)).toBe(true);
+    expect(hasAdminRole(false)).toBe(false);
   });
 });

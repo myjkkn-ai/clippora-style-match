@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import { hasAdminRole } from "@/lib/admin-rules";
 
 export type CatalogProductRecord = {
   id: string;
@@ -69,7 +70,7 @@ function publicClient() {
 
 async function requireAdmin(supabase: any, userId: string) {
   const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  if (error || data !== true) throw new Error("Admin access only");
+  if (error || !hasAdminRole(data)) throw new Error("Admin access only");
 }
 
 export const getPublicCatalogProducts = createServerFn({ method: "GET" }).handler(async (): Promise<CatalogProductRecord[]> => {
