@@ -13,3 +13,5 @@
 - [ ] Build real camera-based product matching, scan history and unavailable-scan reports.
 - [x] Build persistent combo offers with image uploads, expiry times and owner controls.
 - [x] Add the owner visitor-count page; visitor email addresses are intentionally not collected without consent.
+- [x] Add AI outfit matching, image-based accessory search, personalised recommendations, feedback insights and owner AI dashboard.
+- [x] Add account-saved, separate Clippora Assistant conversations with live AI responses.

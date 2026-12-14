@@ -24,12 +24,15 @@ import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated/orders'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedStyleMatchRouteImport } from './routes/_authenticated/style-match'
 import { Route as AuthenticatedWishlistRouteImport } from './routes/_authenticated/wishlist'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CategoryCategoryRouteImport } from './routes/category.$category'
 import { Route as ClipsIndexRouteImport } from './routes/clips.index'
 import { Route as ClipsIdRouteImport } from './routes/clips.$id'
 import { Route as ProductIdRouteImport } from './routes/product.$id'
+import { Route as AuthenticatedAssistantIndexRouteImport } from './routes/_authenticated/assistant.index'
+import { Route as AuthenticatedAssistantThreadIdRouteImport } from './routes/_authenticated/assistant.$threadId'
 import { Route as AuthenticatedBillsIndexRouteImport } from './routes/_authenticated/bills.index'
 import { Route as AuthenticatedBillsOrderIdRouteImport } from './routes/_authenticated/bills.$orderId'
 import { Route as AuthenticatedOrderConfirmationOrderIdRouteImport } from './routes/_authenticated/order-confirmation.$orderId'
@@ -108,6 +111,11 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedStyleMatchRoute = AuthenticatedStyleMatchRouteImport.update({
+  id: '/style-match',
+  path: '/style-match',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedWishlistRoute = AuthenticatedWishlistRouteImport.update({
   id: '/wishlist',
   path: '/wishlist',
@@ -138,6 +146,18 @@ const ProductIdRoute = ProductIdRouteImport.update({
   path: '/product/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAssistantIndexRoute =
+  AuthenticatedAssistantIndexRouteImport.update({
+    id: '/assistant/',
+    path: '/assistant/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAssistantThreadIdRoute =
+  AuthenticatedAssistantThreadIdRouteImport.update({
+    id: '/assistant/$threadId',
+    path: '/assistant/$threadId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedBillsIndexRoute = AuthenticatedBillsIndexRouteImport.update({
   id: '/bills/',
   path: '/bills/',
@@ -171,14 +191,17 @@ export interface FileRoutesByFullPath {
   '/orders': typeof AuthenticatedOrdersRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/style-match': typeof AuthenticatedStyleMatchRoute
   '/wishlist': typeof AuthenticatedWishlistRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/category/$category': typeof CategoryCategoryRoute
   '/clips/$id': typeof ClipsIdRoute
   '/product/$id': typeof ProductIdRoute
   '/clips/': typeof ClipsIndexRoute
+  '/assistant/$threadId': typeof AuthenticatedAssistantThreadIdRoute
   '/bills/$orderId': typeof AuthenticatedBillsOrderIdRoute
   '/order-confirmation/$orderId': typeof AuthenticatedOrderConfirmationOrderIdRoute
+  '/assistant/': typeof AuthenticatedAssistantIndexRoute
   '/bills/': typeof AuthenticatedBillsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -196,14 +219,17 @@ export interface FileRoutesByTo {
   '/orders': typeof AuthenticatedOrdersRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/style-match': typeof AuthenticatedStyleMatchRoute
   '/wishlist': typeof AuthenticatedWishlistRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/category/$category': typeof CategoryCategoryRoute
   '/clips/$id': typeof ClipsIdRoute
   '/product/$id': typeof ProductIdRoute
   '/clips': typeof ClipsIndexRoute
+  '/assistant/$threadId': typeof AuthenticatedAssistantThreadIdRoute
   '/bills/$orderId': typeof AuthenticatedBillsOrderIdRoute
   '/order-confirmation/$orderId': typeof AuthenticatedOrderConfirmationOrderIdRoute
+  '/assistant': typeof AuthenticatedAssistantIndexRoute
   '/bills': typeof AuthenticatedBillsIndexRoute
 }
 export interface FileRoutesById {
@@ -223,14 +249,17 @@ export interface FileRoutesById {
   '/_authenticated/orders': typeof AuthenticatedOrdersRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/style-match': typeof AuthenticatedStyleMatchRoute
   '/_authenticated/wishlist': typeof AuthenticatedWishlistRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/category/$category': typeof CategoryCategoryRoute
   '/clips/$id': typeof ClipsIdRoute
   '/product/$id': typeof ProductIdRoute
   '/clips/': typeof ClipsIndexRoute
+  '/_authenticated/assistant/$threadId': typeof AuthenticatedAssistantThreadIdRoute
   '/_authenticated/bills/$orderId': typeof AuthenticatedBillsOrderIdRoute
   '/_authenticated/order-confirmation/$orderId': typeof AuthenticatedOrderConfirmationOrderIdRoute
+  '/_authenticated/assistant/': typeof AuthenticatedAssistantIndexRoute
   '/_authenticated/bills/': typeof AuthenticatedBillsIndexRoute
 }
 export interface FileRouteTypes {
@@ -250,14 +279,17 @@ export interface FileRouteTypes {
     | '/orders'
     | '/profile'
     | '/settings'
+    | '/style-match'
     | '/wishlist'
     | '/auth/callback'
     | '/category/$category'
     | '/clips/$id'
     | '/product/$id'
     | '/clips/'
+    | '/assistant/$threadId'
     | '/bills/$orderId'
     | '/order-confirmation/$orderId'
+    | '/assistant/'
     | '/bills/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -275,14 +307,17 @@ export interface FileRouteTypes {
     | '/orders'
     | '/profile'
     | '/settings'
+    | '/style-match'
     | '/wishlist'
     | '/auth/callback'
     | '/category/$category'
     | '/clips/$id'
     | '/product/$id'
     | '/clips'
+    | '/assistant/$threadId'
     | '/bills/$orderId'
     | '/order-confirmation/$orderId'
+    | '/assistant'
     | '/bills'
   id:
     | '__root__'
@@ -301,14 +336,17 @@ export interface FileRouteTypes {
     | '/_authenticated/orders'
     | '/_authenticated/profile'
     | '/_authenticated/settings'
+    | '/_authenticated/style-match'
     | '/_authenticated/wishlist'
     | '/auth/callback'
     | '/category/$category'
     | '/clips/$id'
     | '/product/$id'
     | '/clips/'
+    | '/_authenticated/assistant/$threadId'
     | '/_authenticated/bills/$orderId'
     | '/_authenticated/order-confirmation/$orderId'
+    | '/_authenticated/assistant/'
     | '/_authenticated/bills/'
   fileRoutesById: FileRoutesById
 }
@@ -437,6 +475,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/style-match': {
+      id: '/_authenticated/style-match'
+      path: '/style-match'
+      fullPath: '/style-match'
+      preLoaderRoute: typeof AuthenticatedStyleMatchRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/wishlist': {
       id: '/_authenticated/wishlist'
       path: '/wishlist'
@@ -479,6 +524,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/assistant/': {
+      id: '/_authenticated/assistant/'
+      path: '/assistant'
+      fullPath: '/assistant/'
+      preLoaderRoute: typeof AuthenticatedAssistantIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/assistant/$threadId': {
+      id: '/_authenticated/assistant/$threadId'
+      path: '/assistant/$threadId'
+      fullPath: '/assistant/$threadId'
+      preLoaderRoute: typeof AuthenticatedAssistantThreadIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/bills/': {
       id: '/_authenticated/bills/'
       path: '/bills'
@@ -508,9 +567,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedOrdersRoute: typeof AuthenticatedOrdersRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedStyleMatchRoute: typeof AuthenticatedStyleMatchRoute
   AuthenticatedWishlistRoute: typeof AuthenticatedWishlistRoute
+  AuthenticatedAssistantThreadIdRoute: typeof AuthenticatedAssistantThreadIdRoute
   AuthenticatedBillsOrderIdRoute: typeof AuthenticatedBillsOrderIdRoute
   AuthenticatedOrderConfirmationOrderIdRoute: typeof AuthenticatedOrderConfirmationOrderIdRoute
+  AuthenticatedAssistantIndexRoute: typeof AuthenticatedAssistantIndexRoute
   AuthenticatedBillsIndexRoute: typeof AuthenticatedBillsIndexRoute
 }
 
@@ -519,10 +581,13 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedOrdersRoute: AuthenticatedOrdersRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedStyleMatchRoute: AuthenticatedStyleMatchRoute,
   AuthenticatedWishlistRoute: AuthenticatedWishlistRoute,
+  AuthenticatedAssistantThreadIdRoute: AuthenticatedAssistantThreadIdRoute,
   AuthenticatedBillsOrderIdRoute: AuthenticatedBillsOrderIdRoute,
   AuthenticatedOrderConfirmationOrderIdRoute:
     AuthenticatedOrderConfirmationOrderIdRoute,
+  AuthenticatedAssistantIndexRoute: AuthenticatedAssistantIndexRoute,
   AuthenticatedBillsIndexRoute: AuthenticatedBillsIndexRoute,
 }
 

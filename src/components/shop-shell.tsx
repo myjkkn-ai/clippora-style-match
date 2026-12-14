@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Grid2X2, Home, ScanLine, ShoppingBag, User } from "lucide-react";
+import { Bot, Grid2X2, Home, ScanLine, ShoppingBag, User } from "lucide-react";
 import type { ReactNode } from "react";
 import { useCart } from "@/lib/clips-store";
 
@@ -8,6 +8,7 @@ export function ShopShell({ children, className = "" }: { children: ReactNode; c
     <div className="min-h-screen bg-secondary">
       <div className={`mx-auto min-h-screen max-w-md bg-soft pb-28 md:max-w-3xl lg:max-w-6xl ${className}`}>
         {children}
+        <Link to="/assistant" aria-label="Open Clippora Assistant" className="fixed bottom-24 right-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground shadow-soft md:right-8" title="Clippora Assistant"><Bot className="h-5 w-5" /></Link>
         <BottomNav />
       </div>
     </div>

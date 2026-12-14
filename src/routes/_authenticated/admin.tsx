@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Archive, ClipboardList, FileText, Lightbulb, MessageSquareText, Package, Plus, Settings, ShieldCheck, Star, Store, Users, X } from "lucide-react";
+import { Archive, ClipboardList, FileText, Lightbulb, MessageSquareText, Package, Plus, Settings, ShieldCheck, Star, Store, Users, Wand2, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ShopShell } from "@/components/shop-shell";
 import { InvoiceCard } from "@/components/invoice-card";
 import { archiveAdminOffer, getAdminDashboard, saveAdminOffer, updateAdminOrder, updateSuggestion, type AdminOffer, type StoreOrder } from "@/lib/clippora.functions";
+import { getAdminAiInsights } from "@/lib/ai.functions";
 import { archiveCatalogProduct, saveCatalogProduct } from "@/lib/catalog.functions";
 import { categoryLabels, fileToDataUrl, getFixedPrice, useProducts, type Category, type ClipKind, type Product } from "@/lib/clips-store";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,7 +15,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminPage,
 });
 
-type Tab = "orders" | "customers" | "bills" | "products" | "offers" | "suggestions" | "reviews" | "feedback" | "visitors" | "settings";
+type Tab = "orders" | "customers" | "bills" | "products" | "offers" | "suggestions" | "reviews" | "feedback" | "visitors" | "ai" | "settings";
 
 function AdminPage() {
   const initial = Route.useLoaderData();
@@ -22,6 +23,8 @@ function AdminPage() {
   const [tab, setTab] = useState<Tab>("orders");
   const [selectedBill, setSelectedBill] = useState<StoreOrder | null>(null);
   const [message, setMessage] = useState("");
+  const [aiInsight, setAiInsight] = useState("");
+  const [analysing, setAnalysing] = useState(false);
   const refresh = async () => { try { setData(await getAdminDashboard()); } catch (error) { setMessage(error instanceof Error ? error.message : "Dashboard could not refresh."); } };
   if (!data.isAdmin) return <ShopShell><div className="px-5 pt-24 text-center"><ShieldCheck className="mx-auto h-12 w-12 text-primary" /><h1 className="mt-4 font-display text-3xl font-bold">Admin access only</h1><p className="mx-auto mt-2 max-w-sm text-sm text-muted-foreground">Customer information remains private. Sign in with the authorised owner account to continue.</p><Link to="/admin-login" className="mt-5 inline-block rounded-full bg-primary px-6 py-3 text-sm font-bold text-primary-foreground">Owner Admin Login</Link></div></ShopShell>;
   const changeOrder = async (orderId: string, status: StoreOrder["status"], paymentStatus: StoreOrder["paymentStatus"]) => {
@@ -38,6 +41,7 @@ function AdminPage() {
     { id: "bills" as const, label: "Bills", icon: FileText, count: data.orders.length }, { id: "products" as const, label: "Products", icon: Store, count: 0 }, { id: "offers" as const, label: "Offers", icon: Plus, count: data.offers.length },
     { id: "suggestions" as const, label: "Scans", icon: Lightbulb, count: data.suggestions.length }, { id: "reviews" as const, label: "Reviews", icon: Star, count: data.reviews.length },
     { id: "feedback" as const, label: "Feedback", icon: MessageSquareText, count: data.feedback.length }, { id: "visitors" as const, label: "Visitors", icon: Users, count: data.visitorCount }, { id: "settings" as const, label: "Settings", icon: Settings, count: 0 },
+    { id: "ai" as const, label: "AI Insights", icon: Wand2, count: 0 },
   ];
   const customers = uniqueCustomers(data.orders);
   return <ShopShell><header className="px-5 pt-6 md:px-8"><p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Secure owner area</p><h1 className="mt-1 font-display text-3xl font-bold">Admin Dashboard</h1><p className="mt-1 text-xs text-muted-foreground">Live shop operations, customer conversations and catalogue controls.</p></header>
@@ -53,6 +57,7 @@ function AdminPage() {
       {tab === "suggestions" && <div className="space-y-3">{data.suggestions.map((item) => <article key={item.id} className="rounded-3xl bg-card p-4 shadow-soft"><div className="flex justify-between gap-3"><div><h2 className="font-display text-lg font-bold">{item.productName}</h2><p className="text-xs text-muted-foreground">{item.customerName} · {new Date(item.createdAt).toLocaleDateString("en-IN")}</p></div><select aria-label={`Suggestion status ${item.productName}`} value={item.status} onChange={(event) => changeSuggestion(item.id, event.target.value)} className="h-fit rounded-full bg-muted px-2 py-1 text-xs font-bold"><option value="new">New</option><option value="reviewed">Reviewed</option><option value="added">Added</option><option value="rejected">Rejected</option></select></div>{item.productCode && <p className="mt-2 text-xs font-bold text-primary">Scanned code: {item.productCode}</p>}{item.details && <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.details}</p>}</article>)}{!data.suggestions.length && <Empty icon={Lightbulb} text="Unavailable scan suggestions will appear here." />}</div>}
       {tab === "reviews" && <div className="space-y-3">{data.reviews.map((review) => <article key={review.id} className="rounded-3xl bg-card p-4 shadow-soft"><div className="flex justify-between gap-3"><div><h2 className="text-sm font-bold">{review.productId}</h2><p className="text-xs text-muted-foreground">{review.customerName} · {new Date(review.createdAt).toLocaleDateString("en-IN")}</p></div><Stars rating={review.rating} /></div><p className="mt-3 text-sm leading-relaxed text-muted-foreground">{review.review}</p></article>)}{!data.reviews.length && <Empty icon={Star} text="Purchased-product reviews will appear here." />}</div>}
       {tab === "feedback" && <div className="space-y-3">{data.feedback.map((item) => <article key={item.id} className="rounded-3xl bg-card p-4 shadow-soft"><div className="flex justify-between gap-3"><h2 className="text-sm font-bold">{item.topic}</h2><span className="text-xs text-muted-foreground">{new Date(item.createdAt).toLocaleDateString("en-IN")}</span></div><p className="mt-1 text-xs font-bold text-primary">{item.customerName}</p><p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.message}</p></article>)}{!data.feedback.length && <Empty icon={MessageSquareText} text="Customer feedback will appear here." />}</div>}
+      {tab === "ai" && <section className="rounded-3xl bg-card p-5 shadow-soft"><div className="flex items-center gap-2"><Wand2 className="h-5 w-5 text-primary" /><h2 className="font-display text-xl font-bold">AI Insights</h2></div><p className="mt-2 text-sm text-muted-foreground">Analyse feedback, reviews, scans, searches and order demand using your real shop records.</p><button disabled={analysing} onClick={async () => { setAnalysing(true); setMessage(""); try { const result = await getAdminAiInsights(); setAiInsight(result.insight); } catch (error) { setMessage(error instanceof Error ? error.message : "Insights could not be created."); } finally { setAnalysing(false); } }} className="mt-4 rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground disabled:opacity-60">{analysing ? "Analysing shop data…" : "Generate AI insights"}</button>{aiInsight && <article className="mt-5 whitespace-pre-wrap rounded-2xl bg-muted p-4 text-sm leading-relaxed">{aiInsight}</article>}</section>}
       {tab === "visitors" && <article className="rounded-3xl bg-card p-5 shadow-soft"><p className="text-xs font-bold uppercase tracking-wider text-primary">Website visitors</p><p className="mt-2 font-display text-4xl font-bold">{data.visitorCount}</p><p className="mt-2 text-sm text-muted-foreground">Unique visitors recorded by this shop session tracker.</p><p className="mt-5 rounded-2xl bg-muted p-3 text-xs leading-relaxed text-muted-foreground">Visitor email addresses are not collected without consent, so this dashboard protects visitor privacy while showing the live count.</p></article>}
       {tab === "settings" && <article className="rounded-3xl bg-card p-5 shadow-soft"><Settings className="h-6 w-6 text-primary" /><h2 className="mt-3 font-display text-xl font-bold">Owner settings</h2><p className="mt-1 text-sm text-muted-foreground">Update your owner profile, delivery details and password from your secure account page.</p><Link to="/profile" className="mt-5 inline-flex rounded-full bg-primary px-5 py-3 text-sm font-bold text-primary-foreground">Open account settings</Link></article>}
     </div>

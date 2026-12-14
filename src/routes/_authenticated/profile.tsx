@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { FileText, Heart, LogOut, Package, Save, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { FileText, Heart, LogOut, Package, Save, Settings, ShieldCheck, UserRound, Wand2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { PageHeader, ShopShell } from "@/components/shop-shell";
@@ -39,6 +39,7 @@ function ProfilePage() {
     { to: "/wishlist" as const, label: "My Wishlist", detail: "Your saved favourites", icon: Heart },
     { to: "/bills" as const, label: "My Bills", detail: "Download order invoices", icon: FileText },
     { to: "/settings" as const, label: "Settings & Feedback", detail: "Preferences, password and feedback", icon: Settings },
+    { to: "/style-match" as const, label: "AI Style Studio", detail: "Outfit matches and picks made for you", icon: Wand2 },
   ];
   return <ShopShell><PageHeader eyebrow="Your Clippora account" title="Profile" action={<span className="grid h-11 w-11 place-items-center rounded-full bg-card shadow-soft"><UserRound className="h-5 w-5 text-primary" /></span>} />
     <div className="grid gap-3 px-5 pt-6 sm:grid-cols-2 md:px-8">{links.map(({ to, label, detail, icon: Icon }) => <Link key={to} to={to} className="flex items-center gap-3 rounded-3xl bg-card p-4 shadow-soft"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-secondary text-primary"><Icon className="h-5 w-5" /></span><div><h2 className="text-sm font-bold">{label}</h2><p className="text-xs text-muted-foreground">{detail}</p></div></Link>)}</div>

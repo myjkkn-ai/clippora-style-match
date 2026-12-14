@@ -3,6 +3,7 @@ import { ArrowLeft, Heart, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useState } from "react";
 import { ShopShell } from "@/components/shop-shell";
 import { ProductReviews } from "@/components/product-reviews";
+import { SimilarAccessories } from "@/components/similar-accessories";
 import { categoryLabels, useCart, useProducts, useWishlist } from "@/lib/clips-store";
 import type { Review } from "@/lib/clippora.functions";
 
@@ -41,6 +42,7 @@ export function ProductDetail({ id, initialReviews }: { id: string; initialRevie
         </div>
       </div>
       <ProductReviews productId={id} initialReviews={initialReviews} />
+      <SimilarAccessories productId={id} />
     </ShopShell>
   );
 }

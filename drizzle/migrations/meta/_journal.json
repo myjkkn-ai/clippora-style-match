@@ -36,6 +36,27 @@
       "when": 1795703955700,
       "tag": "0004_create_customer_profile_on_signup",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797241573562,
+      "tag": "0005_add_ai_shopping_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797241603166,
+      "tag": "0006_add_ai_conversations",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797241789351,
+      "tag": "0007_optimize_activity_access_policy",
+      "breakpoints": true
     }
   ]
 }

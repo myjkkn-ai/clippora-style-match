@@ -36,3 +36,4 @@ use the editor.
 - Recompute checkout prices on the server from the fixed catalog rules so browser-submitted totals cannot change what a customer is charged.
 - Keep owner catalogue and combo-offer changes in server-checked admin functions and use owner-only storage rules for uploaded offer images, so customer browsers cannot alter shared shop content.
 - Create a `public.profiles` row from the `auth.users` signup trigger so every registered customer has a secure profile before using account features.
+- Keep AI inference in authenticated TanStack server functions backed by the Lovable AI Gateway, so customer images, chat history and shop data remain private while responses can use the live catalogue.
