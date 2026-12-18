@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { ArrowLeft, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,6 +20,8 @@ export const Route = createFileRoute("/admin-login")({
 
 function AdminLoginPage() {
   const navigate = useNavigate();
+  const router = useRouter();
+  const checkAdminAccess = useServerFn(verifyAdminAccess);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,13 +31,14 @@ function AdminLoginPage() {
       if (!data.user) return;
       setEmail(data.user.email ?? "");
       try {
-        await verifyAdminAccess({ data: {} });
+        await checkAdminAccess({ data: {} });
+        await router.invalidate();
         await navigate({ to: "/admin" });
       } catch {
         setMessage("Sign in with the authorised owner email and password to open the dashboard.");
       }
     });
-  }, []);
+  }, [checkAdminAccess, navigate, router]);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const validation = signInSchema.safeParse({ email, password });
@@ -47,7 +51,12 @@ function AdminLoginPage() {
     const { error } = await supabase.auth.signInWithPassword({ email: validation.data.email, password: validation.data.password });
     if (error) { setMessage(authenticationErrorMessage(error)); setBusy(false); return; }
     try {
-      await verifyAdminAccess({ data: {} });
+      const { data: session } = await supabase.auth.getUser();
+      if (!session.user || session.user.email?.toLowerCase() !== validation.data.email.toLowerCase()) {
+        throw new Error("The signed-in account could not be verified.");
+      }
+      await checkAdminAccess({ data: {} });
+      await router.invalidate();
       await navigate({ to: "/admin" });
     } catch {
       await supabase.auth.signOut();
