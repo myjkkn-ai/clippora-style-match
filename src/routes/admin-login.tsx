@@ -4,6 +4,7 @@ import { ArrowLeft, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { verifyAdminAccess } from "@/lib/clippora.functions";
+import { adminAccessDeniedMessage } from "@/lib/admin-rules";
 import { authenticationErrorMessage, signInSchema } from "@/lib/auth-rules";
 import { Button } from "@/components/ui/button";
 
@@ -35,7 +36,7 @@ function AdminLoginPage() {
         await router.invalidate();
         await navigate({ to: "/admin" });
       } catch {
-        setMessage("Sign in with the authorised owner email and password to open the dashboard.");
+        setMessage(adminAccessDeniedMessage);
       }
     });
   }, [checkAdminAccess, navigate, router]);
@@ -60,7 +61,7 @@ function AdminLoginPage() {
       await navigate({ to: "/admin" });
     } catch {
       await supabase.auth.signOut();
-      setMessage("This account is not authorised for the owner dashboard.");
+      setMessage(adminAccessDeniedMessage);
     } finally {
       setBusy(false);
     }

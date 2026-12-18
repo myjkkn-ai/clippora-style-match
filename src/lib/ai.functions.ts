@@ -2,7 +2,7 @@ import { streamResponse } from "@lovable.dev/ai-gateway";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { hasAdminRole } from "@/lib/admin-rules";
+import { adminAccessDeniedMessage, hasAdminRole, isAuthorisedAdminEmail } from "@/lib/admin-rules";
 import { defaultProducts } from "@/lib/clips-store";
 
 const MODEL = "openai/gpt-6.1-sol" as const;
@@ -152,8 +152,9 @@ export const recordShoppingActivity = createServerFn({ method: "POST" })
 export const getAdminAiInsights = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
+    if (!isAuthorisedAdminEmail(context.claims["email"])) throw new Error(adminAccessDeniedMessage);
     const { data: isAdmin, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-    if (roleError || !hasAdminRole(isAdmin)) throw new Error("Admin access only");
+    if (roleError || !hasAdminRole(isAdmin)) throw new Error(adminAccessDeniedMessage);
     const [feedback, reviews, suggestions, activity, orderItems] = await Promise.all([
       context.supabase.from("feedback").select("topic, message").order("created_at", { ascending: false }).limit(100),
       context.supabase.from("reviews").select("product_id, rating, review").order("created_at", { ascending: false }).limit(100),

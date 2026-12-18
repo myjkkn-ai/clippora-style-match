@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
-import { hasAdminRole } from "@/lib/admin-rules";
+import { adminAccessDeniedMessage, hasAdminRole, isAuthorisedAdminEmail } from "@/lib/admin-rules";
 
 export type CatalogProductRecord = {
   id: string;
@@ -68,9 +68,10 @@ function publicClient() {
   });
 }
 
-async function requireAdmin(supabase: any, userId: string) {
+async function requireAdmin(supabase: any, userId: string, email: unknown) {
+  if (!isAuthorisedAdminEmail(email)) throw new Error(adminAccessDeniedMessage);
   const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  if (error || !hasAdminRole(data)) throw new Error("Admin access only");
+  if (error || !hasAdminRole(data)) throw new Error(adminAccessDeniedMessage);
 }
 
 export const getPublicCatalogProducts = createServerFn({ method: "GET" }).handler(async (): Promise<CatalogProductRecord[]> => {
@@ -83,7 +84,7 @@ export const saveCatalogProduct = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(productSchema)
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.supabase, context.userId);
+    await requireAdmin(context.supabase, context.userId, context.claims["email"]);
     const price = fixedPrice(data.category, data.kind);
     const { error } = await context.supabase.from("catalog_products").upsert({
       id: data.id,
@@ -106,7 +107,7 @@ export const archiveCatalogProduct = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ id: z.string().min(1).max(100) }))
   .handler(async ({ data, context }) => {
-    await requireAdmin(context.supabase, context.userId);
+    await requireAdmin(context.supabase, context.userId, context.claims["email"]);
     const { error } = await context.supabase.from("catalog_products").update({ is_active: false, updated_at: new Date().toISOString() }).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { success: true };

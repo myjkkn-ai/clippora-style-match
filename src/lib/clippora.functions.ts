@@ -5,7 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import { defaultProducts, getFixedPrice, type Category, type ClipKind } from "@/lib/clips-store";
 import { reviewInputSchema } from "@/lib/review-rules";
-import { adminOrderStatusSchema, adminPaymentStatusSchema, hasAdminRole } from "@/lib/admin-rules";
+import { adminAccessDeniedMessage, adminOrderStatusSchema, adminPaymentStatusSchema, hasAdminRole, isAuthorisedAdminEmail } from "@/lib/admin-rules";
 
 export type PaymentStatus = "pending" | "paid" | "failed";
 export type OrderStatus = "pending" | "confirmed" | "completed" | "cancelled";
@@ -64,9 +64,10 @@ async function customerName(supabase: { from: (table: "profiles") => any }, user
   const { data } = await supabase.from("profiles").select("full_name").eq("id", userId).maybeSingle();
   return data?.full_name || "Clippora customer";
 }
-async function requireAdmin(supabase: any, userId: string) {
+async function requireAdmin(supabase: any, userId: string, email: unknown) {
+  if (!isAuthorisedAdminEmail(email)) throw new Error(adminAccessDeniedMessage);
   const { data, error } = await supabase.rpc("has_role", { _user_id: userId, _role: "admin" });
-  if (error || !hasAdminRole(data)) throw new Error("Admin access only");
+  if (error || !hasAdminRole(data)) throw new Error(adminAccessDeniedMessage);
 }
 function publicClient() {
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
@@ -175,6 +176,7 @@ export const toggleWishlist = createServerFn({ method: "POST" }).middleware([req
 });
 
 export const getAdminDashboard = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  if (!isAuthorisedAdminEmail(context.claims["email"])) return { isAdmin: false, orders: [] as StoreOrder[], reviews: [] as Review[], suggestions: [] as Suggestion[], feedback: [] as Feedback[], offers: [] as AdminOffer[], visitorCount: 0 };
   const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   if (!hasAdminRole(isAdmin)) return { isAdmin: false, orders: [] as StoreOrder[], reviews: [] as Review[], suggestions: [] as Suggestion[], feedback: [] as Feedback[], offers: [] as AdminOffer[], visitorCount: 0 };
   const [orders, reviews, suggestions, feedback, offers, visits] = await Promise.all([
@@ -198,7 +200,7 @@ export const getAdminDashboard = createServerFn({ method: "GET" }).middleware([r
 });
 
 export const updateAdminOrder = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ orderId: z.string().uuid(), status: adminOrderStatusSchema, paymentStatus: adminPaymentStatusSchema })).handler(async ({ data, context }) => {
-  await requireAdmin(context.supabase, context.userId);
+  await requireAdmin(context.supabase, context.userId, context.claims["email"]);
   const { data: updatedOrder, error } = await context.supabase.from("orders").update({ status: data.status, payment_status: data.paymentStatus }).eq("id", data.orderId).select("id, status, payment_status").maybeSingle();
   if (error) throw new Error(error.message);
   if (!updatedOrder) throw new Error("This order could not be found. Refresh the dashboard and try again.");
@@ -206,7 +208,7 @@ export const updateAdminOrder = createServerFn({ method: "POST" }).middleware([r
 });
 
 export const verifyAdminAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({})).handler(async ({ context }) => {
-  await requireAdmin(context.supabase, context.userId);
+  await requireAdmin(context.supabase, context.userId, context.claims["email"]);
   return { success: true };
 });
 
@@ -222,7 +224,7 @@ const offerSchema = z.object({
 });
 
 export const saveAdminOffer = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(offerSchema).handler(async ({ data, context }) => {
-  await requireAdmin(context.supabase, context.userId);
+  await requireAdmin(context.supabase, context.userId, context.claims["email"]);
   const payload = { title: data.title, description: data.description, image_path: data.imagePath, included_products: data.includedProducts, offer_price: data.offerPrice, expires_at: data.expiresAt, is_active: data.isActive, updated_at: new Date().toISOString() };
   const query = data.id ? context.supabase.from("combo_offers").update(payload).eq("id", data.id) : context.supabase.from("combo_offers").insert(payload);
   const { error } = await query;
@@ -231,14 +233,14 @@ export const saveAdminOffer = createServerFn({ method: "POST" }).middleware([req
 });
 
 export const archiveAdminOffer = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ id: z.string().uuid() })).handler(async ({ data, context }) => {
-  await requireAdmin(context.supabase, context.userId);
+  await requireAdmin(context.supabase, context.userId, context.claims["email"]);
   const { error } = await context.supabase.from("combo_offers").update({ is_active: false, updated_at: new Date().toISOString() }).eq("id", data.id);
   if (error) throw new Error(error.message);
   return { success: true };
 });
 
 export const updateSuggestion = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ suggestionId: z.string().uuid(), status: z.enum(["new", "reviewed", "added", "rejected"]) })).handler(async ({ data, context }) => {
-  await requireAdmin(context.supabase, context.userId);
+  await requireAdmin(context.supabase, context.userId, context.claims["email"]);
   const { error } = await context.supabase.from("product_suggestions").update({ status: data.status }).eq("id", data.suggestionId);
   if (error) throw new Error(error.message);
   return { success: true };

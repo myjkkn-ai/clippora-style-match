@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { invoiceHtml } from "@/lib/invoice";
 import { reviewInputSchema } from "@/lib/review-rules";
-import { adminOrderStatusSchema, hasAdminRole } from "@/lib/admin-rules";
+import { adminAccessDeniedMessage, adminOrderStatusSchema, authorisedAdminEmail, hasAdminRole, isAuthorisedAdminEmail } from "@/lib/admin-rules";
 import type { StoreOrder } from "@/lib/clippora.functions";
 
 const order: StoreOrder = {
@@ -51,5 +51,12 @@ describe("owner access rules", () => {
   it("allows only a server-confirmed admin role to open owner controls", () => {
     expect(hasAdminRole(true)).toBe(true);
     expect(hasAdminRole(false)).toBe(false);
+  });
+
+  it("recognises only the authorised owner email, regardless of case", () => {
+    expect(isAuthorisedAdminEmail(authorisedAdminEmail.toUpperCase())).toBe(true);
+    expect(isAuthorisedAdminEmail("customer@example.com")).toBe(false);
+    expect(isAuthorisedAdminEmail(undefined)).toBe(false);
+    expect(adminAccessDeniedMessage).toBe("Access Denied – You are not an authorised admin.");
   });
 });
