@@ -15,3 +15,4 @@
 - [x] Add the owner visitor-count page; visitor email addresses are intentionally not collected without consent.
 - [x] Add AI outfit matching, image-based accessory search, personalised recommendations, feedback insights and owner AI dashboard.
 - [x] Add account-saved, separate Clippora Assistant conversations with live AI responses.
+- [x] Show live catalogue product cards with images, prices, descriptions and cart actions in relevant Clippora Assistant replies.

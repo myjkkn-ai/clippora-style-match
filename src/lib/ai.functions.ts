@@ -8,14 +8,14 @@ import { defaultProducts } from "@/lib/clips-store";
 const MODEL = "openai/gpt-6.1-sol" as const;
 
 type Recommendation = { id: string; reason: string };
-type ShopProduct = { id: string; code: string; name: string; description: string; category: string; colors: string[]; price: number };
+type ShopProduct = { id: string; code: string; name: string; description: string; category: string; colors: string[]; price: number; imageUrl: string };
 
 const imageSchema = z.object({
   imageDataUrl: z.string().regex(/^data:image\/(jpeg|png|webp);base64,/).max(4_000_000),
 });
 
 function cleanText(value: string) {
-  return value.replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 10_000);
+  return value.replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, " ").trim().slice(0, 10_000);
 }
 
 async function responseText(input: Parameters<typeof streamResponse>[0]) {
@@ -28,22 +28,23 @@ async function responseText(input: Parameters<typeof streamResponse>[0]) {
   return cleanText(text);
 }
 
-function productsFromCatalog(rows: Array<{ id: string; code: string; name: string; description: string; category: string; colors: unknown; price: number; is_active: boolean }>): ShopProduct[] {
+function productsFromCatalog(rows: Array<{ id: string; code: string; name: string; description: string; image_url: string; category: string; colors: unknown; price: number; is_active: boolean }>): ShopProduct[] {
   const custom = rows.filter((row) => row.is_active).map((row) => ({
     id: row.id,
     code: row.code,
     name: row.name,
     description: row.description,
+    imageUrl: row.image_url,
     category: row.category,
     colors: Array.isArray(row.colors) ? row.colors.filter((color): color is string => typeof color === "string") : [],
     price: row.price,
   }));
   const replacementIds = new Set(custom.map((product) => product.id));
-  return [...defaultProducts.filter((product) => !replacementIds.has(product.id)).map(({ id, code, name, description, category, colors, price }) => ({ id, code, name, description, category, colors, price })), ...custom];
+  return [...defaultProducts.filter((product) => !replacementIds.has(product.id)).map(({ id, code, name, description, img, category, colors, price }) => ({ id, code, name, description, imageUrl: img, category, colors, price })), ...custom];
 }
 
 async function liveProducts(supabase: { from: (table: "catalog_products") => any }): Promise<ShopProduct[]> {
-  const { data, error } = await supabase.from("catalog_products").select("id, code, name, description, category, colors, price, is_active").order("updated_at", { ascending: false });
+  const { data, error } = await supabase.from("catalog_products").select("id, code, name, description, image_url, category, colors, price, is_active").order("updated_at", { ascending: false });
   if (error) throw new Error("The accessory catalogue could not be read.");
   return productsFromCatalog(data ?? []);
 }
@@ -173,6 +174,18 @@ export const getAdminAiInsights = createServerFn({ method: "POST" })
 export type AssistantConversation = { id: string; title: string; updatedAt: string };
 export type AssistantMessage = { id: string; role: "user" | "assistant"; content: string; createdAt: string };
 
+export function assistantProductIds(content: string) {
+  return [...new Set([...content.matchAll(/^PRODUCT\s*:\s*([^\s]+)\s*$/gim)].map((match) => match[1]?.trim().toUpperCase()).filter((value): value is string => Boolean(value)))].slice(0, 4);
+}
+
+export function assistantDisplayText(content: string) {
+  return cleanText(content.replace(/^PRODUCT\s*:\s*[^\s]+\s*$/gim, "").replace(/^PRODUCT_NOT_FOUND\s*$/gim, "")).replace(/\n{3,}/g, "\n\n").trim();
+}
+
+export function assistantProductNotFound(content: string) {
+  return /^PRODUCT_NOT_FOUND\s*$/im.test(content);
+}
+
 const conversationSchema = z.object({ conversationId: z.string().uuid() });
 
 export const listAssistantConversations = createServerFn({ method: "GET" })
@@ -217,7 +230,7 @@ export const sendAssistantMessage = createServerFn({ method: "POST" })
     for (const result of [history, profile, orders]) if (result.error) throw new Error("Clippora Assistant could not read your shopping details.");
     const answer = await responseText({
       model: MODEL,
-      instructions: "You are Clippora Assistant, a warm and concise hair-accessory shopping helper. Answer only from the supplied catalogue, customer account summary, and order summary. Never claim an item is available unless it appears in the catalogue. Never invent payment status, delivery timing, price, discounts, policies, or order details. Suggest relevant catalogue product codes when helpful. Keep answers friendly and simple.",
+      instructions: "You are Clippora Assistant, a warm and concise hair-accessory shopping helper. Answer only from the supplied catalogue, customer account summary, and order summary. Never claim an item is available unless it appears in the catalogue. Never invent payment status, delivery timing, price, discounts, policies, or order details. For a customer request for accessory suggestions, matching, colours, occasions, styles, or products, finish your reply with up to four separate lines in exactly this format: `PRODUCT: <catalogue id or code>`. These must be real matching catalogue items only. If no matching catalogue product exists, finish your reply with exactly `PRODUCT_NOT_FOUND`. Do not add product directives for order or account questions. Keep answers friendly and simple.",
       input: `Customer profile: ${JSON.stringify(profile.data ?? {})}\nOrders: ${JSON.stringify(orders.data ?? [])}\nCatalogue:\n${catalogPrompt(products)}\n\nConversation:\n${(history.data ?? []).map((message) => `${message.role}: ${message.content}`).join("\n")}`,
       max_output_tokens: 700,
     });
