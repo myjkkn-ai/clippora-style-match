@@ -57,6 +57,13 @@
       "when": 1797241789351,
       "tag": "0007_optimize_activity_access_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797578833310,
+      "tag": "0008_allow_all_owner_order_statuses",
+      "breakpoints": true
     }
   ]
 }

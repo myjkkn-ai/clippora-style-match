@@ -42,6 +42,9 @@ describe("owner order-status rules", () => {
   it("rejects an unrecognised order status", () => {
     expect(adminOrderStatusSchema.safeParse("shipped").success).toBe(false);
   });
+  it.each(["delivered", "refunded"])("does not accept the retired %s status", (status) => {
+    expect(adminOrderStatusSchema.safeParse(status).success).toBe(false);
+  });
 });
 
 describe("owner access rules", () => {

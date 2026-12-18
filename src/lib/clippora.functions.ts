@@ -199,9 +199,10 @@ export const getAdminDashboard = createServerFn({ method: "GET" }).middleware([r
 
 export const updateAdminOrder = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ orderId: z.string().uuid(), status: adminOrderStatusSchema, paymentStatus: adminPaymentStatusSchema })).handler(async ({ data, context }) => {
   await requireAdmin(context.supabase, context.userId);
-  const { error } = await context.supabase.from("orders").update({ status: data.status, payment_status: data.paymentStatus }).eq("id", data.orderId);
+  const { data: updatedOrder, error } = await context.supabase.from("orders").update({ status: data.status, payment_status: data.paymentStatus }).eq("id", data.orderId).select("id, status, payment_status").maybeSingle();
   if (error) throw new Error(error.message);
-  return { success: true };
+  if (!updatedOrder) throw new Error("This order could not be found. Refresh the dashboard and try again.");
+  return { success: true, orderId: updatedOrder.id, status: updatedOrder.status as OrderStatus, paymentStatus: updatedOrder.payment_status as PaymentStatus };
 });
 
 export const verifyAdminAccess = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({})).handler(async ({ context }) => {
