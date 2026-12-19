@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authenticationErrorMessage, resetPasswordSchema, signInSchema, signUpSchema } from "@/lib/auth-rules";
+import { authenticationErrorMessage, emailSchema, resetPasswordSchema, signInSchema, signUpSchema } from "@/lib/auth-rules";
 
 describe("account validation rules", () => {
   it("requires a valid email address before creating an account", () => {
@@ -17,6 +17,11 @@ describe("account validation rules", () => {
 
   it("replaces the raw invalid-credentials error with customer-friendly guidance", () => {
     expect(authenticationErrorMessage(new Error("Invalid login credentials"))).toContain("Check your email and password");
+  });
+
+  it("requires a valid owner email before sending a password-recovery link", () => {
+    expect(emailSchema.safeParse("owner@example.com").success).toBe(true);
+    expect(emailSchema.safeParse("not-an-email").success).toBe(false);
   });
 
   it("explains when an email address cannot receive an account confirmation", () => {
