@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowRight, FileText, Heart, Package, Settings, ShieldCheck, UserRound, Wand2 } from "lucide-react";
 import { ShopShell } from "@/components/shop-shell";
 
 export const Route = createFileRoute("/account")({
@@ -15,6 +15,14 @@ export const Route = createFileRoute("/account")({
 });
 
 function AccountAccessPage() {
+  const profileLinks = [
+    { to: "/orders" as const, label: "My Orders", detail: "Purchases and order status", icon: Package },
+    { to: "/wishlist" as const, label: "My Wishlist", detail: "Your saved favourites", icon: Heart },
+    { to: "/bills" as const, label: "My Bills", detail: "Download order invoices", icon: FileText },
+    { to: "/settings" as const, label: "Settings & Feedback", detail: "Preferences, password and feedback", icon: Settings },
+    { to: "/style-match" as const, label: "AI Style Studio", detail: "Outfit matches and picks made for you", icon: Wand2 },
+  ];
+
   return <ShopShell>
     <main className="px-5 pb-8 pt-7 md:px-8">
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-primary">Your Clippora profile</p>
@@ -36,6 +44,14 @@ function AccountAccessPage() {
       </section>
 
       <p className="mt-5 text-center text-xs leading-relaxed text-muted-foreground">Customer accounts cannot access the Owner Admin Dashboard.</p>
+
+      <section aria-label="Customer profile options" className="mt-7">
+        <h2 className="font-display text-xl font-bold">Your account</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Sign in as a customer to open any of these account options.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {profileLinks.map(({ to, label, detail, icon: Icon }) => <Link key={to} to={to} className="flex items-center gap-3 rounded-3xl bg-card p-4 shadow-soft"><span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-secondary text-primary"><Icon className="h-5 w-5" /></span><div className="min-w-0"><h3 className="text-sm font-bold">{label}</h3><p className="text-xs text-muted-foreground">{detail}</p></div></Link>)}
+        </div>
+      </section>
     </main>
   </ShopShell>;
 }
