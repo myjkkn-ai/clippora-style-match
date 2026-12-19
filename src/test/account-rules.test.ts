@@ -55,6 +55,7 @@ describe("owner access rules", () => {
 
   it("recognises only the authorised owner email, regardless of case", () => {
     expect(isAuthorisedAdminEmail(authorisedAdminEmail.toUpperCase())).toBe(true);
+    expect(isAuthorisedAdminEmail("vaishnavip26ucc@jkkn.ac.in")).toBe(false);
     expect(isAuthorisedAdminEmail("customer@example.com")).toBe(false);
     expect(isAuthorisedAdminEmail(undefined)).toBe(false);
     expect(adminAccessDeniedMessage).toBe("Access Denied – You are not an authorised admin.");
