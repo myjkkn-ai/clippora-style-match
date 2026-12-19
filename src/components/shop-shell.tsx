@@ -22,7 +22,7 @@ export function BottomNav() {
     { label: "Categories", to: "/categories" as const, icon: Grid2X2, exact: false },
     { label: "Scanner", to: "/scanner" as const, icon: ScanLine, exact: false },
     { label: "Cart", to: "/cart" as const, icon: ShoppingBag, exact: false },
-    { label: "Profile", to: "/profile" as const, icon: User, exact: false },
+    { label: "Profile", to: "/account" as const, icon: User, exact: false },
   ];
   return (
     <nav aria-label="Main navigation" className="fixed bottom-3 left-1/2 z-40 flex w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 justify-between rounded-[1.75rem] border border-card/70 bg-card/95 px-2 py-2 shadow-soft backdrop-blur">
